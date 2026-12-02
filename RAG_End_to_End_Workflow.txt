@@ -1,0 +1,489 @@
+================================================================================
+                     RETRIEVAL AUGMENTED GENERATION (RAG)
+                         THE END-TO-END WORKFLOW
+================================================================================
+
+Every stage, model family and strategy from the handnotes: chunking through
+generation, wrapped in the agentic self-correction loop and the evaluation
+layer that watches all of it.
+
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+  1. Big-Picture Flow Diagram
+  2. Stage-by-Stage Breakdown
+       Stage 01  Data Ingestion & Preprocessing
+       Stage 02  Chunking
+       Stage 03  Embedding Generation
+       Stage 04  Indexing & Vector Storage
+       Stage 05  Query Processing
+       Stage 06  Retrieval
+       Stage 07  Reranking
+       Stage 08  Context Engineering
+       Stage 09  Generation
+       Stage 10  Hallucination Reduction & Verification
+  3. The Agentic Layer (wraps the whole pipeline)
+  4. Evaluation & Monitoring (runs across every stage)
+  5. Reference: Which Type of RAG Is This?
+  6. Source Note
+
+
+================================================================================
+1. BIG-PICTURE FLOW DIAGRAM
+================================================================================
+
+ OFFLINE PHASE (build the knowledge base)
+ ----------------------------------------
+
+   [01 INGESTION]       raw data -> clean text
+          |
+          v
+   [02 CHUNKING]        split into retrievable units
+          |
+          v
+   [03 EMBEDDING]       text -> vectors
+          |
+          v
+   [04 INDEXING]        vectors -> searchable ANN index in a vector DB
+
+
+ ONLINE PHASE (answer a question)
+ --------------------------------
+
+   User question
+          |
+          v
+   [05 QUERY PROCESSING]   embed / rewrite / expand the query
+          |
+          v
+   [06 RETRIEVAL]          sparse / dense / hybrid / graph search
+          |
+          v
+   [07 RERANKING]          re-score top-K candidates for true relevance
+          |
+          v
+   [08 CONTEXT ENGINEERING] filter, rank, compress, structure, inject
+          |
+          v
+   [09 GENERATION]         LLM answers from the engineered context
+          |
+          v
+   [10 VERIFICATION]       hallucination checks before the answer ships
+          |
+          +--- pass ---------------------------> FINAL ANSWER
+          |
+          +--- low confidence / failed check --> loop back to
+                                                 [05] Query rewriting or
+                                                 [06] Retrieval
+                                                 (self-reflective /
+                                                  corrective RAG)
+
+
+ WRAPPERS AROUND THE WHOLE PIPELINE
+ ----------------------------------
+
+   +----------------------------------------------------------------------+
+   |  AGENTIC LAYER:  plan -> retrieve -> reason -> verify -> self-correct |
+   |  +----------------------------------------------------------------+  |
+   |  |  Stages 01 - 10 (above)                                        |  |
+   |  +----------------------------------------------------------------+  |
+   +----------------------------------------------------------------------+
+   |  EVALUATION & MONITORING: runs continuously across every stage       |
+   +----------------------------------------------------------------------+
+
+
+================================================================================
+2. STAGE-BY-STAGE BREAKDOWN
+================================================================================
+
+
+--------------------------------------------------------------------------------
+STAGE 01 | DATA INGESTION & PREPROCESSING          (raw data -> clean text)
+--------------------------------------------------------------------------------
+Purpose: Pull raw content from every source and normalize it into extractable
+text before anything else happens.
+
+  Flow:   Sources --> Extraction --> Clean text
+
+  1.1 Sources
+        - PDFs
+        - Docs
+        - Web pages
+        - Databases
+
+  1.2 Extraction
+        - OCR
+        - Data extraction
+        - Web scraping
+        - Text extraction
+
+
+--------------------------------------------------------------------------------
+STAGE 02 | CHUNKING                          (split into retrievable units)
+--------------------------------------------------------------------------------
+Purpose: Large documents get split into meaningful pieces sized for the LLM's
+context window and for accurate similarity matching.
+
+  Flow:   Clean text --> Chunking strategy --> Chunks
+
+  2.1 Core strategies
+        - Fixed-size
+        - Recursive
+        - Semantic
+        - Token-based
+        - Sliding window
+        - Sentence / paragraph
+        - Parent-child
+        - Structure-aware
+
+  2.2 Research-grade strategies
+        - Adaptive chunking
+        - Dynamic chunking
+        - Semantic-boundary chunking
+        - Agentic chunking
+
+
+--------------------------------------------------------------------------------
+STAGE 03 | EMBEDDING GENERATION                              (text -> vectors)
+--------------------------------------------------------------------------------
+Purpose: Every chunk is converted into a numerical vector that captures its
+meaning, using a chosen embedding model and similarity metric.
+
+  Flow:   Chunk --> Embedding model --> Vector
+
+  3.1 Embedding models
+        - MiniLM
+        - mpnet
+        - BGE
+        - E5
+        - InstructorXL
+        - OpenAI embeddings
+        - Voyage AI
+        - Cohere embed
+
+  3.2 Vector types
+        - Dense
+        - Sparse
+        - Multi-vector
+
+  3.3 Similarity math
+        - Cosine similarity
+        - Dot product
+        - Euclidean distance
+
+
+--------------------------------------------------------------------------------
+STAGE 04 | INDEXING & VECTOR STORAGE           (vectors -> searchable index)
+--------------------------------------------------------------------------------
+Purpose: Vectors are written into an ANN index inside a vector database, ready
+for fast approximate similarity search at scale.
+
+  Flow:   Vectors --> ANN index --> Vector database
+
+  4.1 ANN algorithms
+        - HNSW
+        - IVF
+        - PQ / quantization
+        - ScaNN
+
+  4.2 Vector databases
+        - ChromaDB
+        - Pinecone
+        - Milvus
+        - Weaviate
+        - Qdrant
+        - FAISS
+        - LanceDB
+        - pgvector
+        - Vespa
+
+  4.3 Operational concepts
+        - Metadata / namespaces
+        - Sharding
+        - Replication
+        - Persistence
+        - Distributed retrieval
+
+
+--------------------------------------------------------------------------------
+STAGE 05 | QUERY PROCESSING          (user question -> search-ready query)
+--------------------------------------------------------------------------------
+Purpose: The incoming user query is embedded and optionally rewritten or
+expanded before it is sent to retrieval.
+
+  Flow:   User query --> Rewrite / expand --> Embed --> To retrieval
+                    \--> Semantic cache hit? --> return cached answer
+
+  5.1 Techniques
+        - Query embedding
+        - Query rewriting
+        - Multi-query retrieval
+        - Semantic caching
+
+
+--------------------------------------------------------------------------------
+STAGE 06 | RETRIEVAL                              (find the relevant chunks)
+--------------------------------------------------------------------------------
+Purpose: The query vector is matched against the index using sparse, dense,
+hybrid, or graph-based strategies to pull candidate chunks.
+
+  Flow:
+                      +--> Sparse (BM25 / TF-IDF / SPLADE) --+
+     Query -----------+                                      +--> Fusion --> Candidates
+                      +--> Dense (vector / ColBERT) ---------+
+
+  6.1 Sparse
+        - BM25
+        - TF-IDF
+        - SPLADE
+
+  6.2 Dense
+        - Vector similarity search
+        - ColBERT
+
+  6.3 Hybrid fusion
+        - BM25 fusion
+        - Reciprocal rank fusion
+        - Weighted hybrid
+
+  6.4 Advanced strategies
+        - Recursive retrieval
+        - Adaptive retrieval
+        - Parent-child retrieval
+        - Graph / knowledge-graph retrieval
+
+
+--------------------------------------------------------------------------------
+STAGE 07 | RERANKING                                (reorder by true relevance)
+--------------------------------------------------------------------------------
+Purpose: Similarity search alone is approximate. A reranker re-scores the top-K
+candidates for deep query-document relevance before generation.
+
+  Flow:   Bi-encoder retrieval (fast, broad)
+              --> Top-K candidates
+              --> Cross-encoder scoring (slow, accurate)
+              --> Reordered shortlist
+
+  7.1 Models
+        - Cross-encoder rerank
+        - BGE reranker
+        - Cohere rerank
+        - MiniLM reranker
+
+  7.2 Approach
+        - Bi-encoder retrieval (fast)
+        - Cross-encoder scoring (accurate)
+        - Candidate reranking
+
+
+--------------------------------------------------------------------------------
+STAGE 08 | CONTEXT ENGINEERING          (shape what the LLM actually sees)
+--------------------------------------------------------------------------------
+Purpose: Retrieved chunks are filtered, ranked, compressed and structured into
+a clean context payload, because retrieval alone isn't enough.
+
+  Flow:
+     Retrieve --> Filter --> Rank --> Compress --> Deduplicate
+              --> Structure --> Inject into prompt
+
+  8.1 Steps
+        - Retrieve
+        - Filter
+        - Rank (relevance + recency + confidence)
+        - Compress (summarize / extract)
+        - Deduplicate
+        - Structure
+        - Inject into prompt
+
+
+--------------------------------------------------------------------------------
+STAGE 09 | GENERATION                      (grounded context -> LLM answer)
+--------------------------------------------------------------------------------
+Purpose: The LLM produces a response conditioned on the engineered context,
+guided by prompting strategy, decoding controls, and memory.
+
+  Flow:   Engineered context + Prompt strategy + Memory
+              --> LLM (decoding controls) --> Draft answer
+
+  9.1 Prompt engineering
+        - Zero-shot
+        - Few-shot
+        - Chain-of-thought
+        - Tree-of-thought
+        - Self-consistency
+        - System prompting
+
+  9.2 Decoding
+        - Autoregressive generation
+        - Temperature
+        - Top-k
+        - Top-p
+
+  9.3 AI memory
+        - Working memory
+        - Episodic memory
+        - Semantic memory
+        - Procedural memory
+
+
+--------------------------------------------------------------------------------
+STAGE 10 | HALLUCINATION REDUCTION & VERIFICATION    (before the answer ships)
+--------------------------------------------------------------------------------
+Purpose: Check the draft answer for grounding before returning it to the user.
+
+  Flow:
+     Draft answer --> Verification checks --> Confident? --yes--> Final answer
+                                                  |
+                                                  no
+                                                  |
+                                                  v
+                              Loop back to query rewriting or retrieval
+                              (self-reflective / corrective RAG)
+
+  10.1 Verification techniques
+        - Grounded generation
+        - Retrieval optimization
+        - Reranking pass
+        - Self-checking system
+        - Verifier models
+
+  10.2 Loop-back rule
+        - Low confidence or failed check -> return to Stage 05 (query
+          rewriting) or Stage 06 (retrieval) and try again
+
+
+================================================================================
+3. THE AGENTIC LAYER (WRAPS THE PIPELINE)
+================================================================================
+In agentic RAG, the linear pipeline above becomes a set of tool calls an agent
+team can plan, invoke, and re-run: retrieving, reasoning, and self-correcting
+until the answer is good enough.
+
+  Flow:
+     Planner agent --> Retriever agent --> Summarizer agent --> Verifier agent
+          ^                                                          |
+          +------------------ not good enough: re-plan --------------+
+
+  3.1 Multi-agent roles
+        - Planner agent
+        - Retriever agent
+        - Verifier agent
+        - Summarizer agent
+
+  3.2 Agent capabilities
+        - Retrieve
+        - Reason
+        - Plan
+        - Call tools
+        - Self-correct
+        - Self-reflection
+
+  3.3 Orchestration frameworks
+        - LangChain agents
+        - LlamaIndex
+        - LangGraph
+        - CrewAI
+        - AutoGen
+
+
+================================================================================
+4. EVALUATION & MONITORING (RUNS CONTINUOUSLY, ACROSS EVERY STAGE)
+================================================================================
+
+  Flow (cross-cutting, not sequential):
+
+     Stages 01-04 (indexing)  ---\
+     Stages 05-07 (retrieval) ----+--> Metrics --> Monitor --> Tune pipeline
+     Stages 08-10 (generation) --/
+
+  4.1 Retrieval quality
+        - Recall
+        - Precision
+        - MRR
+        - NDCG
+        - Hit rate
+
+  4.2 Answer quality
+        - Faithfulness
+        - Groundedness
+        - Hallucination rate
+        - Answer relevance
+
+  4.3 System performance
+        - Latency (retrieval / generation / TTFT)
+        - Throughput
+        - Cost
+        - Scalability
+
+
+================================================================================
+5. REFERENCE: WHICH TYPE OF RAG IS THIS?
+================================================================================
+
+  5.1 Naive RAG
+        Doc -> chunk -> embed -> store -> similarity search -> LLM.
+        No reranking or optimization.
+
+  5.2 Advanced RAG
+        Adds query rewriting, hybrid retrieval, reranking and metadata
+        filtering on top of naive RAG.
+
+  5.3 Modular RAG
+        Pipeline built from swappable, composable retrieval and generation
+        modules.
+
+  5.4 Hybrid RAG
+        Combines sparse (BM25 / SPLADE) and dense retrieval, fused by rank or
+        weight.
+
+  5.5 Graph RAG
+        Retrieves through a knowledge graph: entity linking, graph traversal,
+        graph embeddings.
+
+  5.6 Agentic RAG
+        Autonomous agents plan, retrieve, verify, and self-correct across
+        multiple steps.
+
+  5.7 Adaptive RAG
+        Dynamically decides retrieval depth and strategy based on query
+        difficulty.
+
+  5.8 Self-reflective / Corrective RAG
+        Model critiques its own retrieval and answer, looping back when
+        confidence is low.
+
+  5.9 Multi-modal RAG
+        Retrieves and reasons across text and images using CLIP / BLIP-style
+        embeddings.
+
+  5.10 Active RAG
+        Triggers retrieval mid-generation whenever the model needs more
+        information.
+
+
+================================================================================
+6. SOURCE NOTE
+================================================================================
+Built from RAG_HANDNOTES, a 22-topic map covering:
+  - RAG fundamentals
+  - Transformer / LLM foundations
+  - Embeddings & vector math
+  - ANN algorithms
+  - Vector databases
+  - Chunking
+  - Retrieval techniques
+  - LangChain / LlamaIndex
+  - Advanced RAG
+  - Reranking
+  - Hybrid search
+  - Graph RAG
+  - Agentic RAG
+  - Multi-agent & multi-modal systems
+  - Fine-tuning
+  - Evaluation metrics
+  - Hallucination reduction
+
+================================================================================
+                                 END OF FILE
+================================================================================
